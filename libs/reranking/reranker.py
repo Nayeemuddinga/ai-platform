@@ -49,7 +49,7 @@ class Reranker:
 
 def main():
     # Simple standalone demonstration
-    query = "What are KYC requirements for NRI accounts?"
+    query = "Who is nayeemuddin?"
 
     candidates = [
         {
