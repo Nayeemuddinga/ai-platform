@@ -126,7 +126,7 @@ def main():
     retriever = HybridRetriever()
 
     try:
-        query = "What is this zoo about?"
+        query = "who is nayeemuddin?"
         results = retriever.hybrid_search(query)
 
         print(f"Query: {query}")
