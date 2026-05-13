@@ -1,0 +1,56 @@
+name: ai-platform
+
+channels:
+  - conda-forge
+
+dependencies:
+  - python=3.11
+  - pip
+
+  - pip:
+      # API Framework
+      - fastapi
+      - uvicorn[standard]
+      - pydantic
+
+      # Data Processing
+      - pandas
+      - numpy
+
+      # Document Parsing
+      - pypdf
+      - python-docx
+      - unstructured
+
+      # Machine Learning & Embeddings
+      - sentence-transformers
+      - torch
+      - transformers
+
+      # Vector Database
+      - weaviate-client
+
+      # Keyword Search
+      - rank-bm25
+
+      # Database & Storage
+      - psycopg2-binary
+      - boto3
+      - minio
+
+      # Cache
+      - redis
+
+      # Local LLM
+      - ollama
+
+      # Evaluation
+      - ragas
+      - datasets
+
+      # Testing & Quality
+      - pytest
+      - black
+      - ruff
+      - pre-commit
+      - pip-audit
