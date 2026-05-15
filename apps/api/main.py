@@ -256,10 +256,14 @@ def create_app() -> FastAPI:
             )
 
             return AskResponse(
-                request_id=tracer.request_id,
+                request_id=result.request_id,
                 question=question,
                 answer=result.final_answer or "",
                 cached=False,
+                recommended_action=result.recommended_action,
+                confidence=result.confidence,
+                risk_level=result.risk_level,
+                citations=result.citations,
             )
 
         try:
