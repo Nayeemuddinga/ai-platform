@@ -399,3 +399,19 @@ def create_app() -> FastAPI:
 # -------------------------------------------------------------------
 
 app = create_app()
+
+
+@app.get("/trace")
+def get_trace(
+    workflow=Depends(get_workflow),
+):
+    """
+    Return the most recent workflow execution trace.
+    """
+
+    if workflow.last_trace is None:
+        return {
+            "message": "No workflow trace available yet."
+        }
+
+    return workflow.last_trace.model_dump()
