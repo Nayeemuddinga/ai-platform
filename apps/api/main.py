@@ -415,3 +415,25 @@ def get_trace(
         }
 
     return workflow.last_trace.model_dump()
+
+
+@app.get("/trace/mermaid")
+def get_trace_mermaid(
+    workflow=Depends(get_workflow),
+):
+    """
+    Return the most recent workflow trace as Mermaid text.
+    """
+
+    if workflow.last_trace is None:
+        return {
+            "message": "No workflow trace available yet."
+        }
+
+    from libs.orchestrator import generate_mermaid
+
+    return {
+        "mermaid": generate_mermaid(
+            workflow.last_trace
+        )
+    }
