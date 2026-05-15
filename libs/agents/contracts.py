@@ -7,27 +7,25 @@ class AgentContext(BaseModel):
     question: str
 
 
-class RetrievedChunk(BaseModel):
-    text: str
-    source: Optional[str] = None
-    score: Optional[float] = None
-
-
 class IntentResult(BaseModel):
     intent: str
     confidence: float
 
 
 class RetrievalResult(BaseModel):
-    chunks: List[RetrievedChunk]
+    """
+    Output of the RetrieverAgent.
+    """
+
+    chunks: list
+    citations: list[str] = []
     confidence: float
 
 
 class ComplianceResult(BaseModel):
     approved: bool
     risk_level: Literal["low", "medium", "high"]
-    confidence: float
-    citations: List[str] = []
+    notes: Optional[str] = None
 
 
 class SummaryResult(BaseModel):
