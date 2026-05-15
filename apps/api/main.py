@@ -15,6 +15,8 @@ from libs.reranking.reranker import Reranker
 from libs.retrieval.hybrid import HybridRetriever
 from libs.observability.debug import DebugTracer
 from libs.observability.logging_config import configure_logging
+from libs.orchestrator import WorkflowOrchestrator
+from libs.agents import AgentContext
 
 from libs.observability.metrics import (
     REQUEST_COUNT,
@@ -58,6 +60,9 @@ def get_reranker(request: Request):
 def get_llm(request: Request):
     return request.app.state.llm
 
+def get_workflow(request: Request):
+    return request.app.state.workflow
+
 
 # -------------------------------------------------------------------
 # Lifespan Handler
@@ -80,6 +85,9 @@ async def lifespan(app: FastAPI):
 
     print("Initializing LLM Client...", flush=True)
     app.state.llm = create_llm_client()
+
+    print("Initializing Workflow Orchestrator...", flush=True)
+    app.state.workflow = WorkflowOrchestrator()
 
     tracer.log(
         "application_startup",
@@ -211,10 +219,48 @@ def create_app() -> FastAPI:
         retriever=Depends(get_retriever),
         reranker=Depends(get_reranker),
         llm=Depends(get_llm),
+        workflow=Depends(get_workflow),
     ):
         tracer = DebugTracer()
         question = payload.question.strip()
         request_start = time.perf_counter()
+
+        #Multi-agent workflow execution
+        if settings.use_multi_agent:
+            tracer = DebugTracer()
+            tracer.log("multi_agent_workflow_started", question=question)
+
+            context = AgentContext(
+                request_id=tracer.request_id,
+                question=question,
+            )
+
+            result = workflow.run(context)
+
+            trace.log(
+                "multi_agent_workflow_completed",
+                recommendation_actions=result.recommended_actions,
+                confidence=result.confidence,
+                risk_score=result.risk_score,
+            )
+
+            REQUEST_COUNT.labels(
+                endpoint="/ask",
+                status="success",
+            ).inc()
+
+            REQUEST_LATENCY.labels(
+                endpoint="/ask",
+            ).observe(
+                time.perf_counter() - request_start
+            )
+
+            return AskResponse(
+                request_id=tracer.request_id,
+                question=question,
+                answer=result.final_answer or "",
+                cached=False,
+            )
 
         try:
             tracer.log("request_received", question=question)

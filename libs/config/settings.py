@@ -1,5 +1,5 @@
-from pydantic_settings import BaseSettings, SettingsConfigDict
-
+from pydantic import Field
+from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     # Ollama
@@ -39,6 +39,10 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
+    use_multi_agent: bool = Field(
+    default=False,
+    alias="USE_MULTI_AGENT",
+    )
 
 # Singleton settings object
 settings = Settings()
