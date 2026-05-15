@@ -20,6 +20,9 @@ from libs.agents.router_agent import (
 from libs.observability.agent_metrics import (
     WORKFLOW_DURATION,
 )
+from libs.orchestrator.tracer import (
+    WorkflowTracer,
+)
 
 
 class WorkflowOrchestrator:
@@ -36,39 +39,92 @@ class WorkflowOrchestrator:
         self.summarizer = SummarizerAgent()
         self.router = RouterAgent()
 
+        # Stores the most recent execution trace
+        self.last_trace = None
+
     def run(
         self,
         context: AgentContext,
     ) -> WorkflowResult:
         with WORKFLOW_DURATION.time():
-            # 1. Intent classification
-            _intent = self.intent_classifier.run(
-                context
+            tracer = WorkflowTracer(
+                request_id=context.request_id,
+                question=context.question,
             )
+
+            # 1. Intent classification
+            with tracer.span(
+                "intent_classifier",
+                context.question,
+            ) as span:
+                intent = self.intent_classifier.run(
+                    context
+                )
+                span.output_summary = (
+                    intent.intent
+                )
 
             # 2. Retrieval
-            retrieval = self.retriever.run(
-                context
-            )
+            with tracer.span(
+                "retriever",
+                context.question,
+            ) as span:
+                retrieval = self.retriever.run(
+                    context
+                )
+                span.output_summary = (
+                    f"{len(retrieval.chunks)} chunks"
+                )
+                span.metadata = {
+                    "citations": retrieval.citations,
+                    "confidence": retrieval.confidence,
+                }
 
-            # 3. Compliance review
-            compliance = self.compliance.run(
-                retrieval
-            )
+            # 3. Compliance
+            with tracer.span(
+                "compliance",
+            ) as span:
+                compliance = self.compliance.run(
+                    retrieval
+                )
+                span.output_summary = (
+                    compliance.risk_level
+                )
 
             # 4. Summarization
-            summary = self.summarizer.run(
-                context,
-                retrieval,
-            )
+            with tracer.span(
+                "summarizer",
+            ) as span:
+                summary = self.summarizer.run(
+                    context,
+                    retrieval,
+                )
+                span.output_summary = (
+                    f"{len(summary.answer)} chars"
+                )
 
             # 5. Routing
-            routing = self.router.run(
-                summary,
-                compliance,
+            with tracer.span(
+                "router",
+            ) as span:
+                routing = self.router.run(
+                    summary,
+                    compliance,
+                )
+                span.output_summary = (
+                    routing.recommended_action
+                )
+
+            # Save detailed trace
+            self.last_trace = tracer.finalize(
+                final_action=(
+                    routing.recommended_action
+                ),
+                confidence=summary.confidence,
+                risk_level=compliance.risk_level,
             )
 
-            # 6. Consolidated result
+            # Return standard result
             return WorkflowResult(
                 request_id=context.request_id,
                 final_answer=summary.answer,
