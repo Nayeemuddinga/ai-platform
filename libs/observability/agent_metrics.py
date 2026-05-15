@@ -21,3 +21,9 @@ ROUTER_DECISIONS = Counter(
     "Number of router decisions",
     ["action"],
 )
+
+# End-to-end workflow duration
+WORKFLOW_DURATION = Histogram(
+    "workflow_duration_seconds",
+    "Total execution time of the multi-agent workflow",
+)
