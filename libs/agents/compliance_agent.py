@@ -3,6 +3,10 @@ from libs.agents.contracts import (
     ComplianceResult,
     RetrievalResult,
 )
+from libs.observability.agent_metrics import (
+    AGENT_DURATION,
+    AGENT_EXECUTIONS,
+)
 
 
 class ComplianceAgent(BaseAgent):
@@ -14,28 +18,38 @@ class ComplianceAgent(BaseAgent):
         self,
         retrieval: RetrievalResult,
     ) -> ComplianceResult:
-        combined_text = " ".join(
-            str(chunk)
-            for chunk in retrieval.chunks
-        ).lower()
+        AGENT_EXECUTIONS.labels(
+            agent="compliance"
+        ).inc()
 
-        high_risk_keywords = [
-            "fraud",
-            "money laundering",
-            "terrorist financing",
-            "sanctions",
-        ]
+        with AGENT_DURATION.labels(
+            agent="compliance"
+        ).time():
+            combined_text = " ".join(
+                str(chunk)
+                for chunk in retrieval.chunks
+            ).lower()
 
-        for keyword in high_risk_keywords:
-            if keyword in combined_text:
-                return ComplianceResult(
-                    approved=False,
-                    risk_level="high",
-                    notes=f"Detected keyword: {keyword}",
-                )
+            high_risk_keywords = [
+                "fraud",
+                "money laundering",
+                "terrorist financing",
+                "sanctions",
+            ]
 
-        return ComplianceResult(
-            approved=True,
-            risk_level="low",
-            notes="No significant compliance risks detected.",
-        )
+            for keyword in high_risk_keywords:
+                if keyword in combined_text:
+                    return ComplianceResult(
+                        approved=False,
+                        risk_level="high",
+                        notes=f"Detected keyword: {keyword}",
+                    )
+
+            return ComplianceResult(
+                approved=True,
+                risk_level="low",
+                notes=(
+                    "No significant compliance "
+                    "risks detected."
+                ),
+            )

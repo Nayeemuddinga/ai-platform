@@ -4,13 +4,16 @@ from libs.agents.contracts import (
     RouterResult,
     SummaryResult,
 )
+from libs.observability.agent_metrics import (
+    AGENT_DURATION,
+    AGENT_EXECUTIONS,
+    ROUTER_DECISIONS,
+)
 
 
 class RouterAgent(BaseAgent):
     """
-    Determines the next workflow action based on:
-    - compliance approval status
-    - summary confidence
+    Determines the next workflow action.
     """
 
     def run(
@@ -18,22 +21,41 @@ class RouterAgent(BaseAgent):
         summary: SummaryResult,
         compliance: ComplianceResult,
     ) -> RouterResult:
-        # High-risk or rejected content requires human review
-        if not compliance.approved:
-            return RouterResult(
-                recommended_action="human_review",
-                confidence=0.99,
-            )
+        AGENT_EXECUTIONS.labels(
+            agent="router"
+        ).inc()
 
-        # Sufficient confidence allows immediate response
-        if summary.confidence >= 0.50:
+        with AGENT_DURATION.labels(
+            agent="router"
+        ).time():
+            # Human review for rejected content
+            if not compliance.approved:
+                ROUTER_DECISIONS.labels(
+                    action="human_review"
+                ).inc()
+
+                return RouterResult(
+                    recommended_action="human_review",
+                    confidence=0.99,
+                )
+
+            # Normal response for sufficiently confident summaries
+            if summary.confidence >= 0.50:
+                ROUTER_DECISIONS.labels(
+                    action="respond"
+                ).inc()
+
+                return RouterResult(
+                    recommended_action="respond",
+                    confidence=summary.confidence,
+                )
+
+            # Low-confidence fallback
+            ROUTER_DECISIONS.labels(
+                action="invoke_tool"
+            ).inc()
+
             return RouterResult(
-                recommended_action="respond",
+                recommended_action="invoke_tool",
                 confidence=summary.confidence,
             )
-
-        # Low-confidence responses may invoke tools or fallback logic
-        return RouterResult(
-            recommended_action="invoke_tool",
-            confidence=summary.confidence,
-        )

@@ -4,6 +4,10 @@ from libs.agents.contracts import (
     RetrievalResult,
 )
 from libs.retrieval.hybrid import HybridRetriever
+from libs.observability.agent_metrics import (
+    AGENT_DURATION,
+    AGENT_EXECUTIONS,
+)
 
 
 class RetrieverAgent(BaseAgent):
@@ -15,27 +19,30 @@ class RetrieverAgent(BaseAgent):
         self.retriever = HybridRetriever()
 
     def run(self, context: AgentContext) -> RetrievalResult:
-        # Retrieve top document chunks
-        chunks = self.retriever.hybrid_search(
-            context.question,
-            final_top_k=3,
-        )
+        AGENT_EXECUTIONS.labels(
+            agent="retriever"
+        ).inc()
 
-        # Extract citations when available
-        citations = []
+        with AGENT_DURATION.labels(
+            agent="retriever"
+        ).time():
+            chunks = self.retriever.hybrid_search(
+                context.question,
+                final_top_k=3,
+            )
 
-        for chunk in chunks:
-            source = getattr(chunk, "source", None)
+            citations = []
 
-            if source:
-                citations.append(source)
+            for chunk in chunks:
+                source = getattr(chunk, "source", None)
 
-        # Use a strong default confidence when retrieval succeeds
-        confidence = 0.85 if chunks else 0.0
+                if source:
+                    citations.append(source)
 
-        # Return structured retrieval result
-        return RetrievalResult(
-            chunks=chunks,
-            citations=citations,
-            confidence=confidence,
-        )
+            confidence = 0.85 if chunks else 0.0
+
+            return RetrievalResult(
+                chunks=chunks,
+                citations=citations,
+                confidence=confidence,
+            )
