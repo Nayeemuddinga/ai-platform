@@ -1,3 +1,4 @@
+import time
 from contextlib import asynccontextmanager
 
 
@@ -210,6 +211,7 @@ def create_app() -> FastAPI:
     ):
         tracer = DebugTracer()
         question = payload.question.strip()
+        request_start = time.perf_counter()
 
         try:
             tracer.log(
@@ -224,6 +226,15 @@ def create_app() -> FastAPI:
             if cached_answer:
                 tracer.log("cache_hit")
 
+                CACHE_HITS.inc()
+
+                REQUEST_COUNT.labels(endpoint="/ask", status="cache_hit").inc()
+
+                REQUEST_LATENCY.labels(endpoint="/ask").observe(
+                    time.perf_counter() - request_start)
+
+                
+
                 return AskResponse(
                     request_id=tracer.request_id,
                     question=question,
@@ -231,7 +242,11 @@ def create_app() -> FastAPI:
                     cached=True,
                 )
 
+               
+
             tracer.log("cache_miss")
+
+            CACHE_MISSES.inc()
 
             # Retrieval
             with tracer.timer("hybrid_retrieval"):
@@ -285,6 +300,18 @@ def create_app() -> FastAPI:
 
             tracer.log("request_completed")
 
+            # Prometheus metrics
+            REQUEST_COUNT.labels(
+             endpoint="/ask",
+                status="success",
+            ).inc()
+
+            REQUEST_LATENCY.labels(
+                endpoint="/ask",
+                ).observe(
+            time.perf_counter() - request_start
+            )
+
             return AskResponse(
                 request_id=tracer.request_id,
                 question=question,
@@ -297,6 +324,18 @@ def create_app() -> FastAPI:
                 "request_failed",
                 error_type=type(e).__name__,
                 error=str(e),
+            )
+
+            #Prometheus metrics
+            REQUEST_COUNT.labels(
+                endpoint="/ask",
+                status="error",
+            ).inc()
+
+            REQUEST_LATENCY.labels(
+                endpoint="/ask",
+            ).observe(
+                time.perf_counter() - request_start
             )
 
             return JSONResponse(
