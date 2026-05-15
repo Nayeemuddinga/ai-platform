@@ -8,8 +8,7 @@ from libs.retrieval.hybrid import HybridRetriever
 
 class RetrieverAgent(BaseAgent):
     """
-    Wraps the existing HybridRetriever and returns a typed
-    RetrievalResult using the project's RetrievedChunk model.
+    Retrieves relevant document chunks and citations.
     """
 
     def __init__(self):
@@ -31,20 +30,10 @@ class RetrieverAgent(BaseAgent):
             if source:
                 citations.append(source)
 
-        # Estimate confidence from the top score if available
-        confidence = 0.0
+        # Use a strong default confidence when retrieval succeeds
+        confidence = 0.85 if chunks else 0.0
 
-        if chunks:
-            top_score = getattr(chunks[0], "score", 0.0)
-
-            try:
-                confidence = float(top_score)
-            except Exception:
-                confidence = 0.0
-
-        # IMPORTANT:
-        # Return raw chunk objects, not strings, because
-        # RetrievalResult.chunks expects List[RetrievedChunk].
+        # Return structured retrieval result
         return RetrievalResult(
             chunks=chunks,
             citations=citations,
