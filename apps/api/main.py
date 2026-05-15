@@ -237,11 +237,11 @@ def create_app() -> FastAPI:
 
             result = workflow.run(context)
 
-            trace.log(
+            tracer.log(
                 "multi_agent_workflow_completed",
-                recommendation_actions=result.recommended_actions,
+                recommended_action=result.recommended_action,
                 confidence=result.confidence,
-                risk_score=result.risk_score,
+                risk_level=result.risk_level,
             )
 
             REQUEST_COUNT.labels(

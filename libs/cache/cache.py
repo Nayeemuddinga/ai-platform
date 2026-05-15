@@ -5,6 +5,7 @@ from typing import Optional
 
 import redis
 from dotenv import load_dotenv
+from libs.config import settings
 
 load_dotenv()
 
@@ -12,8 +13,8 @@ load_dotenv()
 class Cache:
     def __init__(self):
         self.client = redis.Redis(
-            host=os.getenv("REDIS_HOST", "localhost"),
-            port=int(os.getenv("REDIS_PORT", "6379")),
+            host=settings.redis_host,
+            port=settings.redis_port,
             decode_responses=True,
         )
 

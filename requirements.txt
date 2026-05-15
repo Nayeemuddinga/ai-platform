@@ -17,3 +17,5 @@ requests
 
 prometheus-client
 pytest
+
+google-generativeai
