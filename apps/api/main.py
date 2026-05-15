@@ -1,7 +1,9 @@
 from contextlib import asynccontextmanager
 
+
 from fastapi import FastAPI, Request, Depends
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
+from prometheus_client import generate_latest, CONTENT_TYPE_LATEST
 from pydantic import BaseModel
 import requests
 
@@ -13,6 +15,13 @@ from libs.reranking.reranker import Reranker
 from libs.retrieval.hybrid import HybridRetriever
 from libs.observability.debug import DebugTracer
 from libs.observability.logging_config import configure_logging
+
+from libs.observability.metrics import (
+    REQUEST_COUNT,
+    REQUEST_LATENCY,
+    CACHE_HITS,
+    CACHE_MISSES,
+)
 
 
 # -------------------------------------------------------------------
@@ -58,7 +67,7 @@ def get_llm(request: Request):
 async def lifespan(app: FastAPI):
      # Configure logging first
     configure_logging(settings.log_level)
-    
+
     tracer = DebugTracer()
 
     # Startup
@@ -174,6 +183,18 @@ def create_app() -> FastAPI:
             status["dependencies"]["ollama"] = f"error: {e}"
 
         return status
+    
+        # ---------------------------------------------------------------
+    # Metrics Endpoint
+    # ---------------------------------------------------------------
+
+    @app.get("/metrics")
+    def metrics():
+        return Response(
+            content=generate_latest(),
+            media_type=CONTENT_TYPE_LATEST,
+        )
+    
 
     # ---------------------------------------------------------------
     # Ask Endpoint
