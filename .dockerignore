@@ -1,11 +1,10 @@
-# Python
+# Python cache
 __pycache__/
-*.py[cod]
+*.pyc
 *.pyo
 *.pyd
 .pytest_cache/
 .mypy_cache/
-.ruff_cache/
 
 # Virtual environments
 .venv/
@@ -17,7 +16,7 @@ ai-platform/
 .git/
 .gitignore
 
-# IDEs
+# IDE files
 .vscode/
 .idea/
 
@@ -25,17 +24,24 @@ ai-platform/
 logs/
 *.log
 
-# Local configuration
-.env
-
-# Data artifacts
-data/raw/
-data/processed/
+# Data and model artifacts
+data/
 models/
+*.bin
+*.pt
+*.onnx
 
-# Jupyter
-.ipynb_checkpoints/
+# Streamlit cache
+.streamlit/
 
 # OS files
 .DS_Store
 Thumbs.db
+
+# Build artifacts
+dist/
+build/
+*.egg-info/
+
+# Local configuration
+.env.local

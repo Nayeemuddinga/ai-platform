@@ -1,6 +1,7 @@
 import requests
 import streamlit as st
 import streamlit.components.v1 as components
+import pandas as pd
 
 API_BASE = "http://localhost:8000"
 
@@ -105,12 +106,34 @@ if "ask_response" in st.session_state:
     else:
         st.write("No citations available.")
 
-# Trace section
+# Trace and Latency Chart
 if "trace" in st.session_state:
-    st.header("Workflow Trace")
-    st.json(st.session_state["trace"])
+    trace = st.session_state["trace"]
 
-# Mermaid section
+    st.header("Workflow Trace")
+    st.json(trace)
+
+    if "agents" in trace and trace["agents"]:
+        st.subheader("Agent Latency (ms)")
+
+        df = pd.DataFrame(
+            [
+                {
+                    "Agent": agent["agent"],
+                    "Duration (ms)": agent["duration_ms"],
+                }
+                for agent in trace["agents"]
+            ]
+        )
+
+        st.bar_chart(
+            df.set_index("Agent")
+        )
+
+        st.subheader("Agent Execution Table")
+        st.dataframe(df)
+
+# Mermaid Diagram
 if "mermaid" in st.session_state:
     st.header("Workflow Diagram")
 
@@ -136,7 +159,7 @@ if "mermaid" in st.session_state:
             language="mermaid",
         )
 
-# Metrics section
+# Metrics
 st.header("Prometheus Metrics")
 
 try:
